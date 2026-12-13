@@ -16,7 +16,10 @@
 # older than 3.11.4 with a check of its own that refuses every link.
 #
 # Editing the load commands voids the linker's ad hoc signature, and arm64
-# refuses to run an unsigned binary, so it is signed again.
+# refuses to run unsigned code, so the binary is signed again. The libraries
+# are signed too: the dependencies ship most of them unsigned, and on arm64 a
+# downloaded pack that loads one is killed at launch. Every Mach-O in the pack
+# is verified at the end.
 #
 # Usage: bundle_macos_libs.sh <dependencies-lib-dir> <pack-dir>
 set -eu
@@ -43,6 +46,7 @@ while [ -n "$todo" ]; do
     [ -e "$LIBS/$name" ] || { echo "$BINARY needs $name, not in $LIBS" >&2; exit 1; }
     cp -L "$LIBS/$name" "$PACK/lib/$name"
     chmod u+w "$PACK/lib/$name"
+    codesign --force --sign - "$PACK/lib/$name"
     todo=$(printf '%s\n%s\n' "$todo" "$(rpath_names "$PACK/lib/$name")" | grep -v '^$' || true)
 done
 
@@ -52,4 +56,7 @@ for path in $old; do
 done
 install_name_tool -add_rpath @executable_path/lib "$BINARY"
 codesign --force --sign - "$BINARY"
+for file in "$BINARY" "$PACK"/lib/*; do
+    codesign --verify --strict "$file" || { echo "$file: invalid signature" >&2; exit 1; }
+done
 ls "$PACK/lib"
