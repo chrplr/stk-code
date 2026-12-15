@@ -205,8 +205,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # macos-26, not macos-15: from 13 to 15 December 2026 the macos-15
+          # arm64 job was "not acquired by Runner of type hosted" on four of
+          # five attempts, with GitHub reporting arm64 capacity constraints.
           - arch: arm64
-            runner: macos-15
+            runner: macos-26
     runs-on: ${{ matrix.runner }}
     env:
       # The dependencies come from a release tag upstream moves ("preview"),
