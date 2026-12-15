@@ -188,7 +188,14 @@ jobs:
           name: gym-linux-x86_64
           path: SuperTuxKart-gym-linux-x86_64.tar.xz
 
-  # macOS, one native runner per architecture. The engine is built against
+  # macOS, Apple silicon only. An Intel (x86_64) row is gone since 0.1.8:
+  # Homebrew dropped Intel macOS in September 2026 and ships it no bottles, so
+  # `brew install subversion` built openssl and Python from source for most of
+  # an hour and then failed linking python@3.15 over the runner's own copy.
+  # GitHub retires the Intel runners in 2027 in any case. To bring it back, the
+  # assets have to reach this job without Homebrew (from the Linux job, say).
+  #
+  # The engine is built against
   # upstream's prebuilt dependencies-macosx, the same libraries upstream's
   # apple.yml builds with, and the pack carries them: unlike Linux there is no
   # system copy to link against. The assets are the Linux job's, by the same
@@ -198,8 +205,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - arch: x86_64
-            runner: macos-15-intel
           - arch: arm64
             runner: macos-15
     runs-on: ${{ matrix.runner }}
@@ -328,8 +333,8 @@ jobs:
             package fetches this on first use; there is no need to download it
             by hand.
 
-            Linux x86_64, built on Ubuntu 22.04; macOS x86_64 and arm64, for
-            macOS 10.15 and later. SuperTuxKart is GPL-3.0-or-later
+            Linux x86_64, built on Ubuntu 22.04; macOS arm64 (Apple silicon).
+            There is no Intel macOS pack. SuperTuxKart is GPL-3.0-or-later
             and the corresponding source is this repository at this tag.
           files: |
             artifacts/SuperTuxKart-gym-*
